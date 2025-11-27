@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Test AI Assistant</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 800px;
+      margin: 50px auto;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    .test-container {
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    h1 {
+      color: #10b981;
+      margin-bottom: 30px;
+    }
+    .test-section {
+      margin: 20px 0;
+      padding: 15px;
+      border: 1px solid #e5e7eb;
+      border-radius: 5px;
+    }
+    .test-input {
+      width: 100%;
+      padding: 10px;
+      margin: 10px 0;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      font-size: 14px;
+    }
+    .test-button {
+      background: #10b981;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .test-button:hover {
+      background: #059669;
+    }
+    .response {
+      margin-top: 15px;
+      padding: 15px;
+      background: #f0fdf4;
+      border-left: 4px solid #10b981;
+      border-radius: 5px;
+      white-space: pre-wrap;
+    }
+    .error {
+      background: #fee;
+      border-left-color: #f00;
+      color: #c00;
+    }
+    .info {
+      background: #eff6ff;
+      border-left-color: #3b82f6;
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 5px;
+    }
+    .success {
+      color: #059669;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <div class="test-container">
+    <h1>🤖 Test AI Assistant - MentalBot</h1>
+    
+    <div class="info">
+      <strong>Estado del AI Assistant:</strong> <span id="ai-status">Cargando...</span>
+    </div>
+
+    <div class="test-section">
+      <h3>Prueba el Asistente</h3>
+      <input type="text" id="test-input" class="test-input" placeholder="Escribe un mensaje (ej: me siento estresado)">
+      <button onclick="testMessage()" class="test-button">Enviar Mensaje</button>
+      <div id="response-container"></div>
+    </div>
+
+    <div class="test-section">
+      <h3>Pruebas Rápidas</h3>
+      <button onclick="quickTest('hola')" class="test-button">Test: Saludo</button>
+      <button onclick="quickTest('me siento estresado')" class="test-button">Test: Estrés</button>
+      <button onclick="quickTest('tengo ansiedad')" class="test-button">Test: Ansiedad</button>
+      <button onclick="quickTest('estoy agotado')" class="test-button">Test: Burnout</button>
+      <button onclick="quickTest('gracias')" class="test-button">Test: Gracias</button>
+    </div>
+
+    <div class="test-section">
+      <h3>Historial</h3>
+      <button onclick="showHistory()" class="test-button">Ver Historial</button>
+      <button onclick="clearHistory()" class="test-button" style="background: #ef4444;">Limpiar Historial</button>
+      <div id="history-container"></div>
+    </div>
+
+    <div class="test-section">
+      <h3>Estadísticas</h3>
+      <button onclick="showStats()" class="test-button">Ver Estadísticas</button>
+      <div id="stats-container"></div>
+    </div>
+  </div>
+
+  <script src="js/ai-assistant.js"></script>
+  <script>
+    // Check if AI is loaded
+    window.addEventListener('DOMContentLoaded', () => {
+      const statusEl = document.getElementById('ai-status');
+      if (window.aiAssistant) {
+        statusEl.innerHTML = '<span class="success">✓ Cargado correctamente</span>';
+        console.log('AI Assistant loaded:', window.aiAssistant);
+      } else {
+        statusEl.innerHTML = '<span class="error">✗ Error al cargar</span>';
+        console.error('AI Assistant not loaded!');
+      }
+    });
+
+    async function testMessage() {
+      const input = document.getElementById('test-input');
+      const container = document.getElementById('response-container');
+      const message = input.value.trim();
+      
+      if (!message) {
+        container.innerHTML = '<div class="response error">Por favor escribe un mensaje</div>';
+        return;
+      }
+
+      container.innerHTML = '<div class="response">Procesando...</div>';
+
+      try {
+        console.log('Sending message:', message);
+        const response = await window.aiAssistant.processMessage(message);
+        console.log('Response received:', response);
+        
+        let html = '<div class="response">';
+        html += '<strong>Respuesta:</strong><br>';
+        html += response.text;
+        if (response.emotion) {
+          html += '<br><br><em>Emoción detectada: ' + response.emotion + '</em>';
+        }
+        if (response.urgent) {
+          html += '<br><strong style="color: #ef4444;">⚠️ URGENTE</strong>';
+        }
+        html += '</div>';
+        
+        container.innerHTML = html;
+        input.value = '';
+      } catch (error) {
+        console.error('Error:', error);
+        container.innerHTML = '<div class="response error">Error: ' + error.message + '</div>';
+      }
+    }
+
+    async function quickTest(message) {
+      document.getElementById('test-input').value = message;
+      await testMessage();
+    }
+
+    function showHistory() {
+      const container = document.getElementById('history-container');
+      try {
+        const history = window.aiAssistant.getHistory();
+        console.log('History:', history);
+        
+        if (history.length === 0) {
+          container.innerHTML = '<div class="response">No hay historial todavía</div>';
+          return;
+        }
+
+        let html = '<div class="response">';
+        html += '<strong>Historial (' + history.length + ' mensajes):</strong><br><br>';
+        
+        history.slice(-10).forEach((msg, index) => {
+          const time = new Date(msg.timestamp).toLocaleTimeString('es-CO');
+          html += '<div style="margin: 10px 0; padding: 10px; background: ' + 
+                  (msg.role === 'user' ? '#e5e7eb' : '#f0fdf4') + 
+                  '; border-radius: 5px;">';
+          html += '<strong>' + (msg.role === 'user' ? '👤 Usuario' : '🤖 MentalBot') + '</strong> ';
+          html += '<span style="color: #666; font-size: 12px;">(' + time + ')</span><br>';
+          html += msg.content;
+          html += '</div>';
+        });
+        
+        html += '</div>';
+        container.innerHTML = html;
+      } catch (error) {
+        console.error('Error:', error);
+        container.innerHTML = '<div class="response error">Error: ' + error.message + '</div>';
+      }
+    }
+
+    function clearHistory() {
+      if (confirm('¿Seguro que quieres limpiar el historial?')) {
+        try {
+          window.aiAssistant.clearHistory();
+          document.getElementById('history-container').innerHTML = '<div class="response">Historial limpiado</div>';
+          console.log('History cleared');
+        } catch (error) {
+          console.error('Error:', error);
+        }
+      }
+    }
+
+    function showStats() {
+      const container = document.getElementById('stats-container');
+      try {
+        const stats = window.aiAssistant.getStatistics();
+        console.log('Stats:', stats);
+        
+        let html = '<div class="response">';
+        html += '<strong>Estadísticas del Asistente:</strong><br><br>';
+        html += '📊 Mensajes procesados: ' + stats.messageCount + '<br>';
+        html += '💬 Mensajes en historial: ' + stats.historyLength + '<br>';
+        html += '😊 Emoción actual: ' + stats.currentEmotion + '<br>';
+        html += '🔑 ID de conversación: ' + stats.conversationId + '<br>';
+        
+        if (stats.lastInteraction) {
+          const lastTime = new Date(stats.lastInteraction).toLocaleString('es-CO');
+          html += '🕐 Última interacción: ' + lastTime + '<br>';
+        }
+        
+        html += '</div>';
+        container.innerHTML = html;
+      } catch (error) {
+        console.error('Error:', error);
+        container.innerHTML = '<div class="response error">Error: ' + error.message + '</div>';
+      }
+    }
+
+    // Allow Enter key to send message
+    document.getElementById('test-input').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        testMessage();
+      }
+    });
+  </script>
+</body>
+</html>
